@@ -1,0 +1,144 @@
+version: '3.8'
+
+# Production Compose — kéo image từ ghcr.io, không build local
+# Usage: docker compose -f docker-compose.prod.yml up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: minimart-postgres
+    environment:
+      POSTGRES_USER: minimart
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: minimart_catalog_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minimart -d minimart_catalog_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  gateway:
+    image: ghcr.io/${GITHUB_REPO}/gateway:${IMAGE_TAG}
+    container_name: minimart-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      CATALOG_HOST: catalog-service
+      CATALOG_PORT: 8081
+      CUSTOMER_HOST: customer-service
+      CUSTOMER_PORT: 8082
+      ORDER_HOST: order-service
+      ORDER_PORT: 8083
+      SHIPPING_HOST: shipping-service
+      SHIPPING_PORT: 8084
+    depends_on:
+      - catalog-service
+      - customer-service
+      - order-service
+      - shipping-service
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  catalog-service:
+    image: ghcr.io/${GITHUB_REPO}/catalog-service:${IMAGE_TAG}
+    container_name: minimart-catalog
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_catalog_db
+      DB_USER: minimart
+      DB_PASS: ${DB_PASS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  customer-service:
+    image: ghcr.io/${GITHUB_REPO}/customer-service:${IMAGE_TAG}
+    container_name: minimart-customer
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_customer_db
+      DB_USER: minimart
+      DB_PASS: ${DB_PASS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  order-service:
+    image: ghcr.io/${GITHUB_REPO}/order-service:${IMAGE_TAG}
+    container_name: minimart-order
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_order_db
+      DB_USER: minimart
+      DB_PASS: ${DB_PASS}
+      CATALOG_SERVICE_URL: http://catalog-service:8081
+      CUSTOMER_SERVICE_URL: http://customer-service:8082
+      SHIPPING_SERVICE_URL: http://shipping-service:8084
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      shipping-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  shipping-service:
+    image: ghcr.io/${GITHUB_REPO}/shipping-service:${IMAGE_TAG}
+    container_name: minimart-shipping
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_shipping_db
+      DB_USER: minimart
+      DB_PASS: ${DB_PASS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  minimart-net:
+    driver: bridge

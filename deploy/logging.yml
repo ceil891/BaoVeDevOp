@@ -1,0 +1,45 @@
+# Logging overlay — dùng cùng docker-compose.yml để bật driver fluentd
+# Usage: docker compose -f docker-compose.yml -f logging.yml up -d
+
+version: '3.8'
+
+services:
+  gateway:
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: "minimart.gateway"
+
+  catalog-service:
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: "minimart.catalog"
+
+  customer-service:
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: "minimart.customer"
+
+  order-service:
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: "minimart.order"
+
+  shipping-service:
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: "minimart.shipping"

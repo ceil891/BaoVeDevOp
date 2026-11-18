@@ -1,6 +1,6 @@
 version: '3.8'
 
-# Production Compose — kéo image từ ghcr.io, không build local
+# Production Compose — Kéo Image từ ghcr.io, Nginx làm Reverse Proxy, Không build trên máy chủ
 # Usage: docker compose -f docker-compose.prod.yml up -d
 
 services:
@@ -8,12 +8,13 @@ services:
     image: postgres:16-alpine
     container_name: minimart-postgres
     environment:
-      POSTGRES_USER: minimart
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_USER: ${POSTGRES_USER:-minimart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minimart}
       POSTGRES_DB: minimart_catalog_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    # Cổng 5432 KHÔNG map ra ngoài host trên Production để đảm bảo bảo mật!
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U minimart -d minimart_catalog_db"]
       interval: 5s
@@ -24,10 +25,8 @@ services:
     restart: unless-stopped
 
   gateway:
-    image: ghcr.io/${GITHUB_REPO}/gateway:${IMAGE_TAG}
+    image: ghcr.io/${GITHUB_REPO}/gateway:${IMAGE_TAG:-latest}
     container_name: minimart-gateway
-    ports:
-      - "8080:8080"
     environment:
       PORT: 8080
       CATALOG_HOST: catalog-service
@@ -43,60 +42,68 @@ services:
       - customer-service
       - order-service
       - shipping-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - minimart-net
     restart: unless-stopped
 
   catalog-service:
-    image: ghcr.io/${GITHUB_REPO}/catalog-service:${IMAGE_TAG}
+    image: ghcr.io/${GITHUB_REPO}/catalog-service:${IMAGE_TAG:-latest}
     container_name: minimart-catalog
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_catalog_db
-      DB_USER: minimart
-      DB_PASS: ${DB_PASS}
+      DB_USER: ${CATALOG_DB_USER:-catalog_user}
+      DB_PASS: ${CATALOG_DB_PASS:-catalog_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      start_period: 40s
     networks:
       - minimart-net
     restart: unless-stopped
 
   customer-service:
-    image: ghcr.io/${GITHUB_REPO}/customer-service:${IMAGE_TAG}
+    image: ghcr.io/${GITHUB_REPO}/customer-service:${IMAGE_TAG:-latest}
     container_name: minimart-customer
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_customer_db
-      DB_USER: minimart
-      DB_PASS: ${DB_PASS}
+      DB_USER: ${CUSTOMER_DB_USER:-customer_user}
+      DB_PASS: ${CUSTOMER_DB_PASS:-customer_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      start_period: 40s
     networks:
       - minimart-net
     restart: unless-stopped
 
   order-service:
-    image: ghcr.io/${GITHUB_REPO}/order-service:${IMAGE_TAG}
+    image: ghcr.io/${GITHUB_REPO}/order-service:${IMAGE_TAG:-latest}
     container_name: minimart-order
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_order_db
-      DB_USER: minimart
-      DB_PASS: ${DB_PASS}
+      DB_USER: ${ORDER_DB_USER:-order_user}
+      DB_PASS: ${ORDER_DB_PASS:-order_pass_2026}
       CATALOG_SERVICE_URL: http://catalog-service:8081
       CUSTOMER_SERVICE_URL: http://customer-service:8082
       SHIPPING_SERVICE_URL: http://shipping-service:8084
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
@@ -107,31 +114,47 @@ services:
       shipping-service:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      start_period: 40s
     networks:
       - minimart-net
     restart: unless-stopped
 
   shipping-service:
-    image: ghcr.io/${GITHUB_REPO}/shipping-service:${IMAGE_TAG}
+    image: ghcr.io/${GITHUB_REPO}/shipping-service:${IMAGE_TAG:-latest}
     container_name: minimart-shipping
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_shipping_db
-      DB_USER: minimart
-      DB_PASS: ${DB_PASS}
+      DB_USER: ${SHIPPING_DB_USER:-shipping_user}
+      DB_PASS: ${SHIPPING_DB_PASS:-shipping_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      start_period: 40s
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: minimart-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - gateway
     networks:
       - minimart-net
     restart: unless-stopped

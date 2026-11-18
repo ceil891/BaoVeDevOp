@@ -1,0 +1,52 @@
+groups:
+  - name: minimart_service_alerts
+    rules:
+      # 1. Service Down Alert
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Microservice {{ $labels.service }} is DOWN"
+          description: "Target {{ $labels.instance }} of service {{ $labels.service }} has been unreachable for more than 30 seconds."
+
+      # 2. High HTTP 5xx Error Rate
+      - alert: HighHttp5xxErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m])) / sum(rate(http_server_requests_seconds_count[1m])) * 100 > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate on {{ $labels.service }}"
+          description: "HTTP 5xx error rate is currently {{ $value | printf \"%.2f\" }}% (> 5%)."
+
+      # 3. High Response Latency
+      - alert: HighResponseLatency
+        expr: sum(rate(http_server_requests_seconds_sum[1m])) / sum(rate(http_server_requests_seconds_count[1m])) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency detected on {{ $labels.service }}"
+          description: "Average latency is {{ $value | printf \"%.2f\" }}s (> 2s) for service {{ $labels.service }}."
+
+      # 4. High JVM Memory Usage
+      - alert: HighJvmMemoryUsage
+        expr: sum(jvm_memory_used_bytes{area="heap"}) by (service) / sum(jvm_memory_max_bytes{area="heap"}) by (service) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM Memory usage critical on {{ $labels.service }}"
+          description: "JVM Heap Memory usage is above 85% for service {{ $labels.service }}."
+
+      # 5. Host High CPU Alert
+      - alert: HostHighCpu
+        expr: (100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host Server High CPU Usage"
+          description: "Host CPU utilization is currently {{ $value | printf \"%.2f\" }}% (> 85%)."

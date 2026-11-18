@@ -1,17 +1,17 @@
 version: '3.8'
 
 services:
-  # ── Database ──────────────────────────────────────────────────────────────
+  # ── PostgreSQL Multi-Database ─────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: minimart-postgres
     environment:
-      POSTGRES_USER: minimart
-      POSTGRES_PASSWORD: minimart
+      POSTGRES_USER: ${POSTGRES_USER:-minimart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minimart}
       POSTGRES_DB: minimart_catalog_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
@@ -21,8 +21,9 @@ services:
       retries: 10
     networks:
       - minimart-net
+    restart: unless-stopped
 
-  # ── Gateway ───────────────────────────────────────────────────────────────
+  # ── API Gateway (Node.js Express) ─────────────────────────────────────────
   gateway:
     build:
       context: ../services/gateway
@@ -48,81 +49,89 @@ services:
         condition: service_healthy
       shipping-service:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - minimart-net
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-  # ── Catalog Service ───────────────────────────────────────────────────────
+  # ── Catalog Service (Port 8081) ───────────────────────────────────────────
   catalog-service:
     build:
       context: ../services/catalog-service
     container_name: minimart-catalog
     environment:
-      DB_HOST: postgres
-      DB_USER: minimart
-      DB_PASS: minimart
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_catalog_db
+      DB_USER: ${CATALOG_DB_USER:-catalog_user}
+      DB_PASS: ${CATALOG_DB_PASS:-catalog_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 40s
     networks:
       - minimart-net
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-  # ── Customer Service ──────────────────────────────────────────────────────
+  # ── Customer Service (Port 8082) ──────────────────────────────────────────
   customer-service:
     build:
       context: ../services/customer-service
     container_name: minimart-customer
     environment:
-      DB_HOST: postgres
-      DB_USER: minimart
-      DB_PASS: minimart
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_customer_db
+      DB_USER: ${CUSTOMER_DB_USER:-customer_user}
+      DB_PASS: ${CUSTOMER_DB_PASS:-customer_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 40s
     networks:
       - minimart-net
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-  # ── Order Service ─────────────────────────────────────────────────────────
+  # ── Order Service (Port 8083) — Saga Orchestrator ─────────────────────────
   order-service:
     build:
       context: ../services/order-service
     container_name: minimart-order
     environment:
-      DB_HOST: postgres
-      DB_USER: minimart
-      DB_PASS: minimart
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_order_db
+      DB_USER: ${ORDER_DB_USER:-order_user}
+      DB_PASS: ${ORDER_DB_PASS:-order_pass_2026}
       CATALOG_SERVICE_URL: http://catalog-service:8081
       CUSTOMER_SERVICE_URL: http://customer-service:8082
       SHIPPING_SERVICE_URL: http://shipping-service:8084
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
@@ -133,40 +142,42 @@ services:
       shipping-service:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 40s
     networks:
       - minimart-net
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-  # ── Shipping Service ──────────────────────────────────────────────────────
+  # ── Shipping Service (Port 8084) — Business Rule & Rejection ──────────────
   shipping-service:
     build:
       context: ../services/shipping-service
     container_name: minimart-shipping
     environment:
-      DB_HOST: postgres
-      DB_USER: minimart
-      DB_PASS: minimart
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_shipping_db
+      DB_USER: ${SHIPPING_DB_USER:-shipping_user}
+      DB_PASS: ${SHIPPING_DB_PASS:-shipping_pass_2026}
+      JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep UP || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 40s
     networks:
       - minimart-net
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:

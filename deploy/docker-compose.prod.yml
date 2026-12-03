@@ -12,7 +12,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minimart}
       POSTGRES_DB: minimart_catalog_db
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:
+  redis_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     # Cổng 5432 KHÔNG map ra ngoài host trên Production để đảm bảo bảo mật!
     healthcheck:
@@ -23,7 +24,19 @@ services:
     networks:
       - minimart-net
     restart: unless-stopped
-
+  redis:
+    image: redis:7-alpine
+    container_name: minimart-redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - minimart-net
+    restart: unless-stopped
   gateway:
     image: ghcr.io/${GITHUB_REPO}/gateway:${IMAGE_TAG:-latest}
     container_name: minimart-gateway
@@ -161,7 +174,9 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
 
 networks:
   minimart-net:
     driver: bridge
+

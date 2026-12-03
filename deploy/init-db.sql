@@ -48,6 +48,15 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS catalog_idempotency_keys (
+    id BIGSERIAL PRIMARY KEY,
+    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    product_id BIGINT NOT NULL,
+    operation VARCHAR(50) NOT NULL,
+    quantity INT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 INSERT INTO products (name, price, stock, description) VALUES
 ('Laptop Gaming ASUS ROG Zephyrus G16', 25000000.00, 15, 'Core Ultra 9, 32GB RAM, RTX 4080 12GB'),
 ('Điện thoại iPhone 16 Pro Max 256GB', 32000000.00, 20, 'Titanium Sa Mạc, Apple A18 Pro'),
@@ -64,15 +73,26 @@ CREATE TABLE IF NOT EXISTS customers (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'ROLE_CUSTOMER',
     address VARCHAR(255) NOT NULL,
     wallet_balance NUMERIC(15, 2) NOT NULL
 );
 
-INSERT INTO customers (name, email, address, wallet_balance) VALUES
-('Nguyễn Văn An', 'an.nguyen@minimart.vn', '123 Tran Hung Dao, District 1, HoChiMinh', 100000000.00),
-('Trần Thị Bích', 'bich.tran@minimart.vn', 'Thị trấn Trường Sa, Huyện Trường Sa, Khánh Hòa', 50000000.00),
-('Lê Hoàng Nam', 'nam.le@minimart.vn', '456 Hoang Dieu, Hai Chau, Danang', 75000000.00),
-('Phạm Minh Đức', 'duc.pham@minimart.vn', '789 Ba Trieu, Hoan Kiem, Hanoi', 120000000.00);
+CREATE TABLE IF NOT EXISTS customer_idempotency_keys (
+    id BIGSERIAL PRIMARY KEY,
+    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    customer_id BIGINT NOT NULL,
+    operation VARCHAR(50) NOT NULL,
+    amount NUMERIC(15, 2) NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO customers (name, email, password, role, address, wallet_balance) VALUES
+('Nguyễn Văn An', 'an.nguyen@minimart.vn', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'ROLE_CUSTOMER', '123 Tran Hung Dao, District 1, HoChiMinh', 100000000.00),
+('Trần Thị Bích', 'bich.tran@minimart.vn', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'ROLE_CUSTOMER', 'Thị trấn Trường Sa, Huyện Trường Sa, Khánh Hòa', 50000000.00),
+('Lê Hoàng Nam', 'nam.le@minimart.vn', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'ROLE_CUSTOMER', '456 Hoang Dieu, Hai Chau, Danang', 75000000.00),
+('Phạm Minh Đức', 'duc.pham@minimart.vn', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'ROLE_CUSTOMER', '789 Ba Trieu, Hoan Kiem, Hanoi', 120000000.00);
 
 -- ============================================================================
 -- 6. KHỞI TẠO BẢNG CHO ORDER SERVICE
@@ -82,13 +102,33 @@ INSERT INTO customers (name, email, address, wallet_balance) VALUES
 CREATE TABLE IF NOT EXISTS orders (
     id BIGSERIAL PRIMARY KEY,
     customer_id BIGINT NOT NULL,
-    product_id BIGINT NOT NULL,
-    quantity INT NOT NULL,
+    product_id BIGINT,
+    quantity INT,
     total_amount NUMERIC(15, 2) NOT NULL,
     status VARCHAR(50) NOT NULL,
     cancel_reason TEXT,
     created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    product_name VARCHAR(255),
+    unit_price NUMERIC(15, 2) NOT NULL,
+    quantity INT NOT NULL,
+    subtotal NUMERIC(15, 2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+    id BIGSERIAL PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    quantity INT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE,
+    CONSTRAINT uk_customer_product UNIQUE (customer_id, product_id)
 );
 
 -- ============================================================================

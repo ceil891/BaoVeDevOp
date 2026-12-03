@@ -5,6 +5,56 @@ Gateway tự động sinh mã `X-Trace-Id` (UUIDv4) nếu Client không truyền
 
 ---
 
+## 0. Authentication Service (`/api/auth`)
+
+### `POST /api/auth/register`
+- **Mục đích:** Đăng ký tài khoản người dùng mới. Khách hàng mới được tặng sẵn 1.000.000 VND trong ví điện tử.
+- **Request Body:**
+  ```json
+  {
+    "name": "Nguyễn Văn Mới",
+    "email": "moi.nguyen@minimart.vn",
+    "password": "Password123!",
+    "address": "123 Le Loi, District 1, HoChiMinh"
+  }
+  ```
+- **Phản hồi mẫu (201 Created):**
+  ```json
+  {
+    "token": "eyJhbGciOiJIUzI1NiJ9...",
+    "customerId": 5,
+    "name": "Nguyễn Văn Mới",
+    "email": "moi.nguyen@minimart.vn",
+    "role": "ROLE_CUSTOMER",
+    "address": "123 Le Loi, District 1, HoChiMinh",
+    "walletBalance": 1000000.00
+  }
+  ```
+
+### `POST /api/auth/login`
+- **Mục đích:** Đăng nhập và nhận JWT token để gọi các API được bảo vệ (như đặt hàng, xem ví).
+- **Request Body:**
+  ```json
+  {
+    "email": "an.nguyen@minimart.vn",
+    "password": "123456"
+  }
+  ```
+- **Phản hồi mẫu (200 OK):**
+  ```json
+  {
+    "token": "eyJhbGciOiJIUzI1NiJ9...",
+    "customerId": 1,
+    "name": "Nguyễn Văn An",
+    "email": "an.nguyen@minimart.vn",
+    "role": "ROLE_CUSTOMER",
+    "address": "123 Tran Hung Dao, District 1, HoChiMinh",
+    "walletBalance": 100000000.00
+  }
+  ```
+
+---
+
 ## 1. Catalog Service (`/api/catalog`)
 
 ### `GET /api/catalog/products`
@@ -97,28 +147,66 @@ Gateway tự động sinh mã `X-Trace-Id` (UUIDv4) nếu Client không truyền
 
 ### `POST /api/orders`
 - **Mục đích:** Tạo đơn hàng mới và thực hiện điều phối toàn bộ chuỗi Saga 6 bước.
-- **Request Body:**
-  ```json
-  {
-    "customerId": 1,
-    "productId": 1,
-    "quantity": 1
-  }
-  ```
-- **Header tuỳ chọn:** `X-Trace-Id: e7b8c2d1-9f4a-4b13-8a90-3b2d1c5e6f7a`
-- **Phản hồi Thành công:**
+- **Yêu cầu Xác thực:** Bắt buộc có Header `Authorization: Bearer <JWT_TOKEN>`. Gateway sẽ tự động trích xuất `customerId` từ token để chuyển cho `order-service`, ngăn chặn triệt để hành vi giả mạo ID người khác.
+- **Request Body (Hỗ trợ Đơn nhiều mặt hàng hoặc Đơn 1 sản phẩm):**
+  - **Dạng 1: Đơn nhiều mặt hàng (Multi-Item):**
+    ```json
+    {
+      "items": [
+        { "productId": 1, "quantity": 1 },
+        { "productId": 3, "quantity": 2 }
+      ]
+    }
+    ```
+  - **Dạng 2: Đơn 1 sản phẩm (Tương thích ngược):**
+    ```json
+    {
+      "productId": 1,
+      "quantity": 1
+    }
+    ```
+- **Headers:** 
+  - `Authorization: Bearer <token>` (Bắt buộc)
+  - `X-Trace-Id: <uuid>` (Tuỳ chọn)
+- **Phản hồi Thành công (kèm danh sách `items`):**
   ```json
   {
     "id": 1,
     "customerId": 1,
     "productId": 1,
     "quantity": 1,
-    "totalAmount": 25000000.00,
+    "totalAmount": 33400000.00,
     "status": "CONFIRMED",
+    "items": [
+      { "id": 1, "productId": 1, "productName": "Laptop Gaming ASUS ROG Zephyrus G16", "unitPrice": 25000000.00, "quantity": 1, "subtotal": 25000000.00 },
+      { "id": 2, "productId": 3, "productName": "Bàn phím cơ không dây Keychron Q1 Pro", "unitPrice": 4200000.00, "quantity": 2, "subtotal": 8400000.00 }
+    ],
     "cancelReason": null,
-    "createdAt": "2026-11-18T10:00:00"
+    "createdAt": "2026-11-23T10:00:00"
   }
   ```
+
+---
+
+## 5. Giỏ Hàng & Checkout (`/api/orders/cart`, `/api/orders/checkout`)
+
+Mọi thao tác Giỏ hàng đều yêu cầu Header `Authorization: Bearer <token>`.
+
+### `GET /api/orders/cart`
+- **Mục đích:** Xem chi tiết giỏ hàng hiện tại của người dùng, tự động tính tổng tiền tạm tính.
+
+### `POST /api/orders/cart`
+- **Mục đích:** Thêm sản phẩm vào giỏ hoặc tăng số lượng món đã có.
+- **Request Body:** `{"productId": 1, "quantity": 2}`
+
+### `DELETE /api/orders/cart/{productId}`
+- **Mục đích:** Xóa một mặt hàng khỏi giỏ.
+
+### `DELETE /api/orders/cart`
+- **Mục đích:** Xóa toàn bộ giỏ hàng.
+
+### `POST /api/orders/checkout`
+- **Mục đích:** Thanh toán toàn bộ giỏ hàng theo chuỗi Saga 6 bước. Khi hoàn tất thành công (`CONFIRMED`), giỏ hàng tự động được dọn sạch.
 - **Phản hồi Bị từ chối (HTTP 200 kèm CANCELLED):**
   ```json
   {

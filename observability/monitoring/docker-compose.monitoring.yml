@@ -39,6 +39,19 @@ services:
       - minimart-net
     restart: unless-stopped
 
+  jaeger:
+    image: jaegertracing/all-in-one:1.53
+    container_name: minimart-jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686" # Jaeger Web UI (Trực quan hóa Span & Service Map)
+      - "4317:4317"   # OTLP gRPC receiver
+      - "4318:4318"   # OTLP HTTP receiver
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
   node-exporter:
     image: prom/node-exporter:v1.7.0
     container_name: minimart-node-exporter

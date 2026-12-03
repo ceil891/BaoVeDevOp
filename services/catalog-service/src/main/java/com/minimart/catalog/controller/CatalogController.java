@@ -34,16 +34,18 @@ public class CatalogController {
     public ResponseEntity<Map<String, Object>> reserve(
             @PathVariable Long id,
             @RequestParam int quantity,
+            @RequestHeader(value = "X-Idempotency-Key", required = false, defaultValue = "") String idempotencyKey,
             @RequestHeader(value = "X-Trace-Id", required = false, defaultValue = "") String traceId) {
-        return ResponseEntity.ok(catalogService.reserveStock(id, quantity, traceId));
+        return ResponseEntity.ok(catalogService.reserveStock(id, quantity, idempotencyKey, traceId));
     }
 
     @PutMapping("/products/{id}/release")
     public ResponseEntity<Map<String, Object>> release(
             @PathVariable Long id,
             @RequestParam int quantity,
+            @RequestHeader(value = "X-Idempotency-Key", required = false, defaultValue = "") String idempotencyKey,
             @RequestHeader(value = "X-Trace-Id", required = false, defaultValue = "") String traceId) {
-        return ResponseEntity.ok(catalogService.releaseStock(id, quantity, traceId));
+        return ResponseEntity.ok(catalogService.releaseStock(id, quantity, idempotencyKey, traceId));
     }
 
     @GetMapping("/health")

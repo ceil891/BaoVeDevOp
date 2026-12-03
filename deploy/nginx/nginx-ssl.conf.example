@@ -1,0 +1,58 @@
+# ==============================================================================
+# MINIMART NGINX REVERSE PROXY & SSL CONFIGURATION (LET'S ENCRYPT)
+# Thay "minimart.your-domain.edu.vn" bằng tên miền thật của nhóm trên VPS
+# ==============================================================================
+
+# 1. Chuyển hướng toàn bộ HTTP (Port 80) sang HTTPS (Port 443)
+server {
+    listen 80;
+    server_name minimart.your-domain.edu.vn;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# 2. Cổng HTTPS chính (Port 443) - SSL Termination
+server {
+    listen 443 ssl http2;
+    server_name minimart.your-domain.edu.vn;
+
+    # Đường dẫn chứng chỉ Let's Encrypt sinh bởi certbot
+    ssl_certificate /etc/letsencrypt/live/minimart.your-domain.edu.vn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/minimart.your-domain.edu.vn/privkey.pem;
+
+    # Cấu hình bảo mật SSL hiện đại
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+
+    # Proxy chuyển tiếp vào API Gateway duy nhất
+    location / {
+        proxy_pass http://gateway:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Proxy chuyển tiếp vào Grafana Dashboard công khai
+    location /grafana/ {
+        proxy_pass http://grafana:3000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

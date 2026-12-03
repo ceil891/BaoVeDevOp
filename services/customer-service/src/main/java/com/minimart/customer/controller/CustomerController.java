@@ -21,6 +21,15 @@ public class CustomerController {
         return ResponseEntity.ok(customerService.getAll());
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<Customer> getMe(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId) {
+        if (userId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(customerService.getCustomer(userId));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Customer> getOne(@PathVariable Long id) {
         return ResponseEntity.ok(customerService.getCustomer(id));
@@ -35,16 +44,18 @@ public class CustomerController {
     public ResponseEntity<Map<String, Object>> deduct(
             @PathVariable Long id,
             @RequestParam BigDecimal amount,
+            @RequestHeader(value = "X-Idempotency-Key", required = false, defaultValue = "") String idempotencyKey,
             @RequestHeader(value = "X-Trace-Id", required = false, defaultValue = "") String traceId) {
-        return ResponseEntity.ok(customerService.deductBalance(id, amount, traceId));
+        return ResponseEntity.ok(customerService.deductBalance(id, amount, idempotencyKey, traceId));
     }
 
     @PutMapping("/{id}/refund")
     public ResponseEntity<Map<String, Object>> refund(
             @PathVariable Long id,
             @RequestParam BigDecimal amount,
+            @RequestHeader(value = "X-Idempotency-Key", required = false, defaultValue = "") String idempotencyKey,
             @RequestHeader(value = "X-Trace-Id", required = false, defaultValue = "") String traceId) {
-        return ResponseEntity.ok(customerService.refundBalance(id, amount, traceId));
+        return ResponseEntity.ok(customerService.refundBalance(id, amount, idempotencyKey, traceId));
     }
 
     @GetMapping("/health")

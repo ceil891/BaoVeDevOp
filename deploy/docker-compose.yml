@@ -23,6 +23,23 @@ services:
       - minimart-net
     restart: unless-stopped
 
+  # ── Redis Cache ───────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: minimart-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - minimart-net
+    restart: unless-stopped
+
   # ── API Gateway (Node.js Express) ─────────────────────────────────────────
   gateway:
     build:
@@ -32,6 +49,7 @@ services:
       - "8080:8080"
     environment:
       PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-minimart-super-secret-jwt-key-2026-very-secure-minimart-token-key}
       CATALOG_HOST: catalog-service
       CATALOG_PORT: 8081
       CUSTOMER_HOST: customer-service
@@ -72,9 +90,14 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_catalog_db
       DB_USER: ${CATALOG_DB_USER:-catalog_user}
       DB_PASS: ${CATALOG_DB_PASS:-catalog_pass_2026}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318/v1/traces}
       JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep UP || exit 1"]
@@ -100,6 +123,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_customer_db
       DB_USER: ${CUSTOMER_DB_USER:-customer_user}
       DB_PASS: ${CUSTOMER_DB_PASS:-customer_pass_2026}
+      JWT_SECRET: ${JWT_SECRET:-minimart-super-secret-jwt-key-2026-very-secure-minimart-token-key}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318/v1/traces}
       JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
@@ -131,6 +156,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog-service:8081
       CUSTOMER_SERVICE_URL: http://customer-service:8082
       SHIPPING_SERVICE_URL: http://shipping-service:8084
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318/v1/traces}
       JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
@@ -165,6 +191,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/minimart_shipping_db
       DB_USER: ${SHIPPING_DB_USER:-shipping_user}
       DB_PASS: ${SHIPPING_DB_PASS:-shipping_pass_2026}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318/v1/traces}
       JAVA_TOOL_OPTIONS: ${SPRING_JVM_OPTS:--Xms64m -Xmx192m}
     depends_on:
       postgres:
@@ -186,6 +213,7 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
 
 networks:
   minimart-net:

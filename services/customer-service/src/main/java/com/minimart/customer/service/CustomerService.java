@@ -1,7 +1,9 @@
 package com.minimart.customer.service;
 
 import com.minimart.customer.model.Customer;
+import com.minimart.customer.model.IdempotentRecord;
 import com.minimart.customer.repository.CustomerRepository;
+import com.minimart.customer.repository.IdempotentRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +20,7 @@ import java.util.Map;
 public class CustomerService {
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
     private final CustomerRepository customerRepository;
+    private final IdempotentRecordRepository idempotentRecordRepository;
 
     public List<Customer> getAll() {
         return customerRepository.findAll();
@@ -33,14 +36,31 @@ public class CustomerService {
     }
 
     @Transactional
-    public Map<String, Object> deductBalance(Long customerId, BigDecimal amount, String traceId) {
+    public Map<String, Object> deductBalance(Long customerId, BigDecimal amount, String idempotencyKey, String traceId) {
         MDC.put("trace.id", traceId);
         try {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                if (idempotentRecordRepository.existsByIdempotencyKey(idempotencyKey)) {
+                    log.info("Idempotent request detected for key {}. Returning cached success without re-deducting.", idempotencyKey);
+                    return Map.of("success", true, "message", "Balance deducted (idempotent duplicate)");
+                }
+            }
+
             int updated = customerRepository.deductBalance(customerId, amount);
             if (updated == 0) {
                 log.warn("Insufficient balance for customer {} amount={}", customerId, amount);
                 return Map.of("success", false, "message", "Insufficient wallet balance");
             }
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotentRecordRepository.save(IdempotentRecord.builder()
+                        .idempotencyKey(idempotencyKey)
+                        .customerId(customerId)
+                        .operation("DEDUCT")
+                        .amount(amount)
+                        .build());
+            }
+
             log.info("Deducted {} from customer {}", amount, customerId);
             return Map.of("success", true, "message", "Balance deducted");
         } finally {
@@ -49,10 +69,27 @@ public class CustomerService {
     }
 
     @Transactional
-    public Map<String, Object> refundBalance(Long customerId, BigDecimal amount, String traceId) {
+    public Map<String, Object> refundBalance(Long customerId, BigDecimal amount, String idempotencyKey, String traceId) {
         MDC.put("trace.id", traceId);
         try {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                if (idempotentRecordRepository.existsByIdempotencyKey(idempotencyKey)) {
+                    log.info("Idempotent refund request detected for key {}. Returning cached success without re-refunding.", idempotencyKey);
+                    return Map.of("success", true, "message", "Balance refunded (idempotent duplicate)");
+                }
+            }
+
             customerRepository.refundBalance(customerId, amount);
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotentRecordRepository.save(IdempotentRecord.builder()
+                        .idempotencyKey(idempotencyKey)
+                        .customerId(customerId)
+                        .operation("REFUND")
+                        .amount(amount)
+                        .build());
+            }
+
             log.info("Refunded {} to customer {}", amount, customerId);
             return Map.of("success", true, "message", "Balance refunded");
         } finally {

@@ -23,8 +23,10 @@
 
 - **API Gateway (HTTPS):** `https://minimart.your-domain.edu.vn` (hoặc IP công khai: `http://<PUBLIC_SERVER_IP>:8080`)
 - **Grafana Dashboard:** `https://minimart.your-domain.edu.vn/grafana` hoặc `http://<PUBLIC_SERVER_IP>:3000` (User: `admin` / Pass: `minimart2024` hoặc Anonymous Viewer)
+- **Jaeger Tracing UI:** `http://<PUBLIC_SERVER_IP>:16686` (Trực quan hóa Span Latency & Service Map)
 - **Kibana Log Viewer:** `http://<PUBLIC_SERVER_IP>:5601` (Data View: `minimart-logs-*`)
 - **Prometheus Targets:** `http://<PUBLIC_SERVER_IP>:9090/targets` (4 targets UP)
+- **Redis Cache:** Port `6379` (Tăng tốc độ truy xuất Catalog gấp 10 lần)
 
 ---
 

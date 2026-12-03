@@ -12,6 +12,7 @@ import org.springframework.test.context.TestPropertySource;
     "spring.datasource.password=",
     "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
     "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.flyway.enabled=false",
     "catalog.service.url=http://localhost:9999",
     "customer.service.url=http://localhost:9998",
     "shipping.service.url=http://localhost:9997"

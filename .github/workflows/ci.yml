@@ -87,7 +87,9 @@ jobs:
 
       - name: Extract Commit Short SHA (7 characters)
         id: vars
-        run: echo "short_sha=$(git rev-parse --short=7 HEAD)" >> $GITHUB_OUTPUT
+        run: |
+          echo "short_sha=$(git rev-parse --short=7 HEAD)" >> $GITHUB_OUTPUT
+          echo "repo_lc=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
       - name: Log in to GitHub Container Registry (ghcr.io)
         uses: docker/login-action@v3
@@ -102,5 +104,5 @@ jobs:
           context: ./${{ matrix.service.context }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/${{ matrix.service.name }}:${{ steps.vars.outputs.short_sha }}
-            ghcr.io/${{ github.repository }}/${{ matrix.service.name }}:latest
+            ghcr.io/${{ steps.vars.outputs.repo_lc }}/${{ matrix.service.name }}:${{ steps.vars.outputs.short_sha }}
+            ghcr.io/${{ steps.vars.outputs.repo_lc }}/${{ matrix.service.name }}:latest

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniMart — Bán Lẻ Trực Tuyến (Microservices Demo)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header .sub { font-size: 0.85rem; color: #94a3b8; }
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px; display: grid; gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-err { background: var(--danger-bg); color: var(--danger); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+    .wallet { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .product {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+    }
+    .product h3 { margin: 0; font-size: 0.98rem; }
+    .product p { margin: 4px 0 0; font-size: 0.83rem; color: var(--muted); }
+    .price { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+    .qty-input { width: 64px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      margin: 10px 0 0;
+    }
+    .trace-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #eef2ff;
+      color: #1e40af;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🛒 MiniMart — Hệ Thống Bán Lẻ Trực Tuyến</h1>
+      <div class="sub">API Gateway + 4 Microservices (Catalog, Customer, Order, Shipping) · Saga Orchestration</div>
+    </div>
+    <div class="row">
+      <span id="gw-status" class="badge badge-warn">Đang kiểm tra Gateway...</span>
+      <a href="/health" target="_blank" class="btn btn-sm">/health</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <!-- Tài khoản & Ví -->
+      <section class="card">
+        <h2>
+          <span>1. Chọn Tài Khoản Khách Hàng</span>
+          <button class="btn btn-sm" onclick="refreshCustomer()">↻ Làm mới ví</button>
+        </h2>
+        <div class="row">
+          <button class="btn btn-primary" onclick="quickLogin('an.nguyen@minimart.vn', '123456')">
+            Khách 1: TP.HCM (Hợp lệ)
+          </button>
+          <button class="btn" onclick="quickLogin('bich.tran@minimart.vn', '123456')">
+            Khách 2: Trường Sa (Ngoài vùng)
+          </button>
+        </div>
+
+        <div id="user-info" class="info-box">
+          Chưa đăng nhập. Hãy bấm chọn <b>Khách 1</b> hoặc <b>Khách 2</b> ở trên.
+        </div>
+      </section>
+
+      <!-- Điều kiện từ chối Shipping -->
+      <section class="card">
+        <h2>
+          <span>2. Điều Kiện Từ Chối Giao Hàng (Shipping)</span>
+          <span id="reject-badge" class="badge badge-ok">Đang tải...</span>
+        </h2>
+        <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--muted);">
+          Khi bật cờ từ chối (hoặc đặt bằng Khách 2 ở Trường Sa), đơn hàng sẽ bị <b>shipping-service</b> từ chối ở Bước 4 và tự động hoàn tiền 100% về ví ở Bước 5.
+        </p>
+        <div class="row">
+          <button id="btn-reject-on" class="btn btn-danger" onclick="setRejectMode(true)">Bật từ chối (Reject ON)</button>
+          <button id="btn-reject-off" class="btn btn-success" onclick="setRejectMode(false)">Tắt từ chối (Reject OFF)</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Kết quả đơn hàng & Trace ID -->
+    <section id="order-result-card" class="card" style="display:none;">
+      <h2>
+        <span>3. Kết Quả Đặt Hàng &amp; Mã Truy Vết (Trace ID)</span>
+        <span id="order-status-badge" class="badge"></span>
+      </h2>
+      <div id="order-summary"></div>
+      <pre id="order-json"></pre>
+    </section>
+
+    <!-- Danh sách sản phẩm -->
+    <section class="card">
+      <h2>
+        <span>Danh Mục Sản Phẩm (Catalog Service)</span>
+        <button class="btn btn-sm" onclick="loadProducts()">↻ Tải lại kho</button>
+      </h2>
+      <div id="products-list" class="products">Đang tải sản phẩm...</div>
+    </section>
+  </main>
+
+  <script>
+    let authToken = localStorage.getItem('minimart_token') || '';
+    let currentUser = null;
+
+    function formatVnd(n) {
+      if (n === null || n === undefined) return '0 VNĐ';
+      return Number(n).toLocaleString('vi-VN') + ' VNĐ';
+    }
+
+    function genUuid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    async function checkGateway() {
+      const el = document.getElementById('gw-status');
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        if (data.status === 'UP') {
+          el.textContent = 'Gateway: UP (HTTPS)';
+          el.className = 'badge badge-ok';
+        }
+      } catch {
+        el.textContent = 'Gateway: Lỗi kết nối';
+        el.className = 'badge badge-err';
+      }
+    }
+
+    async function quickLogin(email, password) {
+      const box = document.getElementById('user-info');
+      box.innerHTML = 'Đang đăng nhập...';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Đăng nhập thất bại');
+        authToken = data.token;
+        localStorage.setItem('minimart_token', authToken);
+        currentUser = data;
+        renderUser();
+      } catch (err) {
+        box.innerHTML = `<span style="color:var(--danger)">Lỗi: ${err.message}</span>`;
+      }
+    }
+
+    async function refreshCustomer() {
+      if (!authToken) return;
+      try {
+        const res = await fetch('/api/customers/me', {
+          headers: { 'Authorization': 'Bearer ' + authToken }
+        });
+        if (!res.ok) {
+          authToken = '';
+          localStorage.removeItem('minimart_token');
+          document.getElementById('user-info').innerHTML = 'Phiên đăng nhập hết hạn. Hãy bấm chọn lại khách hàng.';
+          return;
+        }
+        currentUser = await res.json();
+        renderUser();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderUser() {
+      if (!currentUser) return;
+      document.getElementById('user-info').innerHTML = `
+        <div><b>Khách hàng:</b> ${currentUser.name} (${currentUser.email})</div>
+        <div><b>Địa chỉ giao:</b> ${currentUser.address}</div>
+        <div style="margin-top:6px;"><b>Số dư ví:</b> <span class="wallet">${formatVnd(currentUser.walletBalance)}</span></div>
+      `;
+    }
+
+    async function loadRejectMode() {
+      const badge = document.getElementById('reject-badge');
+      try {
+        const res = await fetch('/api/shipping/reject-mode');
+        const data = await res.json();
+        if (data.rejectMode) {
+          badge.textContent = 'ĐANG BẬT TỪ CHỐI (ON)';
+          badge.className = 'badge badge-err';
+        } else {
+          badge.textContent = 'Bình thường (OFF)';
+          badge.className = 'badge badge-ok';
+        }
+      } catch {
+        badge.textContent = 'Không rõ';
+        badge.className = 'badge badge-warn';
+      }
+    }
+
+    async function setRejectMode(enabled) {
+      await fetch('/api/shipping/reject-mode?enabled=' + enabled, { method: 'PUT' });
+      await loadRejectMode();
+    }
+
+    async function loadProducts() {
+      const wrap = document.getElementById('products-list');
+      try {
+        const res = await fetch('/api/catalog/products');
+        const list = await res.json();
+        wrap.innerHTML = list.map(p => `
+          <div class="product">
+            <div>
+              <h3>#${p.id} · ${p.name}</h3>
+              <p>${p.description}</p>
+            </div>
+            <div>
+              <div class="price">${formatVnd(p.price)}</div>
+              <div style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">Tồn kho: <b>${p.stock}</b></div>
+              <div class="row">
+                <input id="qty-${p.id}" class="qty-input" type="number" min="1" max="${Math.max(1, p.stock)}" value="1" />
+                <button class="btn btn-primary btn-sm" onclick="placeOrder(${p.id})">Đặt mua ngay</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        wrap.innerHTML = `<span style="color:var(--danger)">Không tải được sản phẩm: ${err.message}</span>`;
+      }
+    }
+
+    async function placeOrder(productId) {
+      if (!authToken) {
+        alert('Vui lòng bấm chọn Khách 1 hoặc Khách 2 để đăng nhập trước khi đặt hàng!');
+        return;
+      }
+      const qty = parseInt(document.getElementById('qty-' + productId).value || '1', 10);
+      const traceId = genUuid();
+      const walletBefore = currentUser ? currentUser.walletBalance : null;
+
+      const card = document.getElementById('order-result-card');
+      const badge = document.getElementById('order-status-badge');
+      const summary = document.getElementById('order-summary');
+      const jsonEl = document.getElementById('order-json');
+
+      card.style.display = 'block';
+      badge.textContent = 'Đang xử lý Saga 6 bước...';
+      badge.className = 'badge badge-warn';
+      summary.innerHTML = '';
+      jsonEl.textContent = '';
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + authToken,
+            'X-Trace-Id': traceId
+          },
+          body: JSON.stringify({ productId, quantity: qty })
+        });
+        const respTrace = res.headers.get('X-Trace-Id') || traceId;
+        const order = await res.json();
+
+        await refreshCustomer();
+        await loadProducts();
+        const walletAfter = currentUser ? currentUser.walletBalance : null;
+
+        const isOk = order.status === 'CONFIRMED';
+        badge.textContent = order.status || ('HTTP ' + res.status);
+        badge.className = isOk ? 'badge badge-ok' : 'badge badge-err';
+
+        summary.innerHTML = `
+          <div class="info-box">
+            <div><b>Mã đơn hàng:</b> #${order.id ?? '-'} · <b>Tổng tiền:</b> ${formatVnd(order.totalAmount)}</div>
+            ${order.cancelReason ? `<div style="color:var(--danger); margin-top:4px;"><b>Lý do từ chối:</b> ${order.cancelReason}</div>` : ''}
+            <div style="margin-top:6px;">
+              <b>Ví trước khi đặt:</b> ${formatVnd(walletBefore)} ➔ <b>Ví sau khi đặt:</b> ${formatVnd(walletAfter)}
+              ${!isOk && Number(walletBefore) === Number(walletAfter) ? ' <span class="badge badge-ok">Đã hoàn tiền 100%</span>' : ''}
+            </div>
+            <div style="margin-top:8px;" class="row">
+              <b>trace.id:</b>
+              <span id="trace-val" class="trace-box">${respTrace}</span>
+              <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${respTrace}')">📋 Copy Trace ID</button>
+            </div>
+          </div>
+        `;
+        jsonEl.textContent = JSON.stringify(order, null, 2);
+      } catch (err) {
+        badge.textContent = 'LỖI';
+        badge.className = 'badge badge-err';
+        summary.innerHTML = `<div style="color:var(--danger)">Lỗi gọi API: ${err.message}</div>`;
+      }
+    }
+
+    checkGateway();
+    loadRejectMode();
+    loadProducts();
+    if (authToken) refreshCustomer();
+  </script>
+</body>
+</html>

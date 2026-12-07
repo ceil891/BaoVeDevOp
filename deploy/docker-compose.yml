@@ -8,14 +8,14 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-minimart}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minimart}
-      POSTGRES_DB: minimart_catalog_db
+      POSTGRES_DB: minimart
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U minimart -d minimart_catalog_db"]
+      test: ["CMD-SHELL", "pg_isready -U minimart -d minimart"]
       interval: 5s
       timeout: 5s
       retries: 10

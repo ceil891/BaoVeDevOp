@@ -10,13 +10,13 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-minimart}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minimart}
-      POSTGRES_DB: minimart_catalog_db
+      POSTGRES_DB: minimart
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     # Cổng 5432 KHÔNG map ra ngoài host trên Production để đảm bảo bảo mật!
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U minimart -d minimart_catalog_db"]
+      test: ["CMD-SHELL", "pg_isready -U minimart -d minimart"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -164,6 +164,7 @@ services:
       - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/index.html:/usr/share/nginx/html/index.html:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - gateway

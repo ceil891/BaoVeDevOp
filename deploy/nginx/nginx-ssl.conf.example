@@ -34,6 +34,13 @@ server {
     ssl_session_cache shared:SSL:10m;
     ssl_session_tickets off;
 
+    # Trang giao diện demo nhẹ phục vụ trực tiếp trên Nginx (không tốn RAM backend)
+    location = / {
+        root /usr/share/nginx/html;
+        index index.html;
+        try_files /index.html =404;
+    }
+
     # Proxy chuyển tiếp vào API Gateway duy nhất
     location / {
         proxy_pass http://gateway:8080;
@@ -47,9 +54,11 @@ server {
         proxy_cache_bypass $http_upgrade;
     }
 
-    # Proxy chuyển tiếp vào Grafana Dashboard công khai
+    # Proxy chuyển tiếp vào Grafana Dashboard công khai (resolve động tránh crash nếu chưa bật Grafana)
     location /grafana/ {
-        proxy_pass http://grafana:3000/;
+        resolver 127.0.0.11 valid=30s;
+        set $grafana_backend http://grafana:3000;
+        proxy_pass $grafana_backend;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

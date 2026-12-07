@@ -96,4 +96,23 @@ public class CustomerService {
             MDC.remove("trace.id");
         }
     }
+
+    @Transactional
+    public Customer topUpBalance(Long customerId, BigDecimal amount, String traceId) {
+        if (traceId != null && !traceId.isBlank()) {
+            MDC.put("trace.id", traceId);
+        }
+        try {
+            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Top-up amount must be greater than 0");
+            }
+            Customer customer = getCustomer(customerId);
+            customerRepository.refundBalance(customerId, amount);
+            Customer updated = getCustomer(customerId);
+            log.info("Top-up {} to customer {} - new balance={}", amount, customerId, updated.getWalletBalance());
+            return updated;
+        } finally {
+            MDC.remove("trace.id");
+        }
+    }
 }

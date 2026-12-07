@@ -3,199 +3,469 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MiniMart — Bán Lẻ Trực Tuyến (Microservices Demo)</title>
+  <title>MiniMart — Cửa Hàng Bán Lẻ Trực Tuyến</title>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #1e293b;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
       --success: #16a34a;
       --success-bg: #dcfce7;
       --danger: #dc2626;
       --danger-bg: #fee2e2;
       --warn: #d97706;
       --warn-bg: #fef3c7;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
     }
-    header {
-      background: #0f172a;
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       color: #fff;
-      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 1.2rem; }
-    header .sub { font-size: 0.85rem; color: #94a3b8; }
-    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px; display: grid; gap: 18px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px;
       border-radius: 10px;
-      padding: 18px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      display: grid; place-items: center;
+      font-size: 1.25rem;
     }
-    .card h2 { margin: 0 0 12px; font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
+    .brand .sub { font-size: 0.78rem; color: #94a3b8; }
+
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      text-decoration: none;
+    }
+    .pill.ok { background: rgba(22, 163, 74, 0.22); color: #86efac; }
+    .pill.err { background: rgba(220, 38, 38, 0.25); color: #fca5a5; }
+    .pill.warn { background: rgba(217, 119, 6, 0.25); color: #fcd34d; }
+
+    /* Main Layout */
+    .container {
+      max-width: 1260px;
+      margin: 20px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .stack { display: grid; gap: 18px; }
+    .sticky-col { position: sticky; top: 80px; display: grid; gap: 18px; }
+    @media (max-width: 960px) { .sticky-col { position: static; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 1.02rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons & Inputs */
     .btn {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 8px 14px;
-      border-radius: 7px;
-      font-size: 0.9rem;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
     }
-    .btn:hover:not(:disabled) { background: #f8fafc; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .btn-soft:hover:not(:disabled) { background: #dbeafe; }
     .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
-    .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 6px; }
+
+    .input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
     }
     .badge-ok { background: var(--success-bg); color: var(--success); }
     .badge-err { background: var(--danger-bg); color: var(--danger); }
     .badge-warn { background: var(--warn-bg); color: var(--warn); }
-    .info-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Account & Wallet Panel */
+    .account-box {
       margin-top: 12px;
-      font-size: 0.92rem;
-    }
-    .wallet { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
-    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .product {
-      border: 1px solid var(--border);
-      border-radius: 8px;
       padding: 14px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid var(--border);
+    }
+    .wallet-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .wallet-amount { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    /* Product Catalog */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 14px;
+    }
+    .product-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      background: #fff;
+      gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .product h3 { margin: 0; font-size: 0.98rem; }
-    .product p { margin: 4px 0 0; font-size: 0.83rem; color: var(--muted); }
-    .price { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
-    .qty-input { width: 64px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07);
+    }
+    .product-thumb {
+      height: 86px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border: 1px solid #e0e7ff;
+    }
+    .product-icon { font-size: 2.3rem; }
+    .product-title { margin: 8px 0 4px; font-size: 0.95rem; font-weight: 700; }
+    .product-desc { margin: 0; font-size: 0.8rem; color: var(--muted); min-height: 36px; }
+    .product-price { font-size: 1.08rem; font-weight: 800; color: var(--text); }
+    .qty-box { width: 58px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; text-align: center; font-weight: 600; }
+
+    /* Cart */
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+    .cart-item:last-child { border-bottom: none; }
+
+    /* Saga Steps */
+    .saga-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .saga-step {
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .saga-step.ok { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+    .saga-step.fail { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .saga-step.comp { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
+
+    .trace-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #eef2ff;
+      color: #1e40af;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
     pre {
       background: #0f172a;
       color: #e2e8f0;
       padding: 12px;
       border-radius: 8px;
       overflow-x: auto;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       margin: 10px 0 0;
+      max-height: 240px;
     }
-    .trace-box {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: #eef2ff;
-      color: #1e40af;
-      padding: 4px 8px;
-      border-radius: 5px;
-      font-size: 0.85rem;
-      word-break: break-all;
+
+    /* History & Toast */
+    .history-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--border);
+      font-size: 0.82rem; margin-top: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 100;
+      display: none;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>🛒 MiniMart — Hệ Thống Bán Lẻ Trực Tuyến</h1>
-      <div class="sub">API Gateway + 4 Microservices (Catalog, Customer, Order, Shipping) · Saga Orchestration</div>
-    </div>
-    <div class="row">
-      <span id="gw-status" class="badge badge-warn">Đang kiểm tra Gateway...</span>
-      <a href="/health" target="_blank" class="btn btn-sm">/health</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">🛒</div>
+        <div>
+          <h1>MiniMart — Bán Lẻ Trực Tuyến</h1>
+          <div class="sub">Gateway + 4 Microservices (Catalog · Customer · Order · Shipping)</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span id="gw-status" class="pill warn">⏳ Đang kết nối Gateway...</span>
+        <span id="top-reject-pill" class="pill">🚚 Giao hàng: ...</span>
+        <a href="/health" target="_blank" class="pill">/health</a>
+        <a href="/grafana/" target="_blank" class="pill">📊 Grafana</a>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <div class="grid-2">
+    <!-- CỘT TRÁI: TÀI KHOẢN + ĐIỀU KIỆN SHIPPING + SẢN PHẨM -->
+    <div class="stack">
       <!-- Tài khoản & Ví -->
       <section class="card">
-        <h2>
-          <span>1. Chọn Tài Khoản Khách Hàng</span>
-          <button class="btn btn-sm" onclick="refreshCustomer()">↻ Làm mới ví</button>
-        </h2>
-        <div class="row">
-          <button class="btn btn-primary" onclick="quickLogin('an.nguyen@minimart.vn', '123456')">
-            Khách 1: TP.HCM (Hợp lệ)
-          </button>
-          <button class="btn" onclick="quickLogin('bich.tran@minimart.vn', '123456')">
-            Khách 2: Trường Sa (Ngoài vùng)
-          </button>
+        <div class="card-header">
+          <h2 class="card-title">👤 1. Tài Khoản &amp; Ví Điện Tử</h2>
+          <div class="row">
+            <button class="btn btn-sm" onclick="toggleAuthBox()">⌨ Đăng nhập / Đăng ký</button>
+            <button class="btn btn-sm" onclick="refreshCustomer()">↻ Làm mới ví</button>
+          </div>
         </div>
 
-        <div id="user-info" class="info-box">
-          Chưa đăng nhập. Hãy bấm chọn <b>Khách 1</b> hoặc <b>Khách 2</b> ở trên.
+        <div class="row">
+          <button class="btn btn-primary" onclick="quickLogin('an.nguyen@minimart.vn', '123456')">
+            ✓ Khách 1: TP.HCM (Hợp lệ)
+          </button>
+          <button class="btn" onclick="quickLogin('bich.tran@minimart.vn', '123456')">
+            ⚠ Khách 2: Trường Sa (Ngoài vùng)
+          </button>
+          <button class="btn btn-sm" onclick="logout()" id="btn-logout" style="display:none;">Đăng xuất</button>
+        </div>
+
+        <!-- Form nhập tay / đăng ký -->
+        <div id="auth-box" class="account-box" style="display:none;">
+          <div class="tabs">
+            <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Đăng nhập</button>
+            <button id="tab-reg" class="tab-btn" onclick="switchAuthTab('register')">Đăng ký tài khoản mới</button>
+          </div>
+          <div class="form-grid">
+            <input id="auth-email" class="input" type="email" placeholder="Email (VD: an.nguyen@minimart.vn)" />
+            <input id="auth-pass" class="input" type="password" placeholder="Mật khẩu (VD: 123456)" />
+            <input id="auth-name" class="input reg-only" type="text" placeholder="Họ và tên" style="display:none;" />
+            <input id="auth-addr" class="input reg-only" type="text" placeholder="Địa chỉ (VD: Hanoi hoặc Truong Sa)" style="display:none;" />
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button id="btn-auth-submit" class="btn btn-primary btn-sm" onclick="submitAuth()">Đăng nhập</button>
+            <span class="sub" style="color:var(--muted); font-size:0.78rem;">Tài khoản mới được tặng sẵn 1.000.000đ và có thể nạp thêm vào ví.</span>
+          </div>
+        </div>
+
+        <!-- Thông tin user hiện tại + Nạp tiền -->
+        <div id="user-info" class="account-box">
+          Chưa đăng nhập. Bấm chọn nhanh <b>Khách 1</b>, <b>Khách 2</b> hoặc bấm <b>⌨ Đăng nhập / Đăng ký</b> ở trên.
+        </div>
+
+        <div id="topup-box" class="account-box" style="display:none; background:#fff;">
+          <div class="row" style="justify-content:space-between;">
+            <b style="font-size:0.88rem;">💳 Nạp tiền vào ví</b>
+            <div class="row">
+              <button class="btn btn-soft btn-sm" onclick="topUp(5000000)">+5tr</button>
+              <button class="btn btn-soft btn-sm" onclick="topUp(20000000)">+20tr</button>
+              <button class="btn btn-soft btn-sm" onclick="topUp(50000000)">+50tr</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <input id="topup-amount" class="input" type="number" min="10000" step="100000" value="10000000" style="max-width:200px;" />
+            <button class="btn btn-success btn-sm" onclick="topUpCustom()">Nạp số tiền này</button>
+          </div>
         </div>
       </section>
 
       <!-- Điều kiện từ chối Shipping -->
       <section class="card">
-        <h2>
-          <span>2. Điều Kiện Từ Chối Giao Hàng (Shipping)</span>
+        <div class="card-header">
+          <h2 class="card-title">🚚 2. Điều Kiện Từ Chối Giao Hàng (Shipping Service)</h2>
           <span id="reject-badge" class="badge badge-ok">Đang tải...</span>
-        </h2>
-        <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--muted);">
-          Khi bật cờ từ chối (hoặc đặt bằng Khách 2 ở Trường Sa), đơn hàng sẽ bị <b>shipping-service</b> từ chối ở Bước 4 và tự động hoàn tiền 100% về ví ở Bước 5.
-        </p>
-        <div class="row">
-          <button id="btn-reject-on" class="btn btn-danger" onclick="setRejectMode(true)">Bật từ chối (Reject ON)</button>
-          <button id="btn-reject-off" class="btn btn-success" onclick="setRejectMode(false)">Tắt từ chối (Reject OFF)</button>
         </div>
+        <div class="row" style="justify-content:space-between;">
+          <span style="font-size:0.86rem; color:var(--muted); max-width:460px;">
+            Khi bật <b>Reject ON</b> (hoặc đặt bằng Khách 2 ở Trường Sa), Bước 4 sẽ từ chối giao và kích hoạt Saga hoàn tiền + trả kho tự động.
+          </span>
+          <div class="row">
+            <button class="btn btn-danger btn-sm" onclick="setRejectMode(true)">Bật từ chối (ON)</button>
+            <button class="btn btn-success btn-sm" onclick="setRejectMode(false)">Tắt từ chối (OFF)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Danh mục sản phẩm -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🛍️ 3. Danh Mục Sản Phẩm (Catalog Service)</h2>
+          <div class="row">
+            <input id="search-box" class="input" type="text" placeholder="🔍 Tìm sản phẩm..." oninput="renderProducts()" style="width:190px; padding:6px 10px;" />
+            <button class="btn btn-sm" onclick="loadProducts()">↻ Tải lại kho</button>
+          </div>
+        </div>
+        <div id="products-list" class="products-grid">Đang tải sản phẩm...</div>
       </section>
     </div>
 
-    <!-- Kết quả đơn hàng & Trace ID -->
-    <section id="order-result-card" class="card" style="display:none;">
-      <h2>
-        <span>3. Kết Quả Đặt Hàng &amp; Mã Truy Vết (Trace ID)</span>
-        <span id="order-status-badge" class="badge"></span>
-      </h2>
-      <div id="order-summary"></div>
-      <pre id="order-json"></pre>
-    </section>
+    <!-- CỘT PHẢI: GIỎ HÀNG + KẾT QUẢ SAGA + LỊCH SỬ TRACE -->
+    <div class="sticky-col">
+      <!-- Giỏ hàng -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🛒 Giỏ Hàng <span id="cart-count" class="badge badge-info">0</span></h2>
+          <button class="btn btn-sm" onclick="clearCart()" id="btn-clear-cart" style="display:none;">Xóa hết</button>
+        </div>
+        <div id="cart-body" style="font-size:0.88rem; color:var(--muted);">
+          Đăng nhập để dùng giỏ hàng nhiều sản phẩm.
+        </div>
+      </section>
 
-    <!-- Danh sách sản phẩm -->
-    <section class="card">
-      <h2>
-        <span>Danh Mục Sản Phẩm (Catalog Service)</span>
-        <button class="btn btn-sm" onclick="loadProducts()">↻ Tải lại kho</button>
-      </h2>
-      <div id="products-list" class="products">Đang tải sản phẩm...</div>
-    </section>
+      <!-- Kết quả Saga & Trace ID -->
+      <section id="order-result-card" class="card" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title">⚡ Kết Quả Saga 6 Bước</h2>
+          <span id="order-status-badge" class="badge"></span>
+        </div>
+        <div id="saga-visual" class="saga-steps"></div>
+        <div id="order-summary"></div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer; font-size:0.82rem; color:var(--muted); font-weight:600;">Xem JSON phản hồi chi tiết</summary>
+          <pre id="order-json"></pre>
+        </details>
+      </section>
+
+      <!-- Lịch sử giao dịch trong phiên -->
+      <section id="history-card" class="card" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title">🕒 Lịch Sử Đặt Đơn (Phiên này)</h2>
+        </div>
+        <div id="history-list"></div>
+      </section>
+    </div>
   </main>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     let authToken = localStorage.getItem('minimart_token') || '';
     let currentUser = null;
+    let allProducts = [];
+    let authMode = 'login';
+    const orderHistory = [];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
 
     function formatVnd(n) {
       if (n === null || n === undefined) return '0 VNĐ';
@@ -210,24 +480,79 @@
       });
     }
 
+    function productIcon(name) {
+      const s = (name || '').toLowerCase();
+      if (s.includes('laptop')) return '💻';
+      if (s.includes('iphone') || s.includes('điện thoại')) return '📱';
+      if (s.includes('bàn phím') || s.includes('keyboard')) return '⌨️';
+      if (s.includes('chuột') || s.includes('mouse')) return '🖱️';
+      if (s.includes('màn hình') || s.includes('dell')) return '🖥️';
+      return '📦';
+    }
+
     async function checkGateway() {
       const el = document.getElementById('gw-status');
       try {
         const res = await fetch('/health');
         const data = await res.json();
         if (data.status === 'UP') {
-          el.textContent = 'Gateway: UP (HTTPS)';
-          el.className = 'badge badge-ok';
+          el.textContent = '● Gateway: UP (HTTPS)';
+          el.className = 'pill ok';
         }
       } catch {
-        el.textContent = 'Gateway: Lỗi kết nối';
-        el.className = 'badge badge-err';
+        el.textContent = '● Gateway: Offline';
+        el.className = 'pill err';
+      }
+    }
+
+    function toggleAuthBox() {
+      const box = document.getElementById('auth-box');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-reg').classList.toggle('active', mode === 'register');
+      document.querySelectorAll('.reg-only').forEach(el => {
+        el.style.display = mode === 'register' ? 'block' : 'none';
+      });
+      document.getElementById('btn-auth-submit').textContent =
+        mode === 'login' ? 'Đăng nhập' : 'Đăng ký (+1.000.000đ)';
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      if (!email || !password) return showToast('Vui lòng nhập Email và Mật khẩu!');
+      if (authMode === 'login') {
+        await quickLogin(email, password);
+      } else {
+        const name = document.getElementById('auth-name').value.trim() || 'Khách hàng mới';
+        const address = document.getElementById('auth-addr').value.trim() || 'HoChiMinh';
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password, address })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'Đăng ký thất bại');
+          authToken = data.token;
+          localStorage.setItem('minimart_token', authToken);
+          currentUser = data;
+          renderUser();
+          loadCart();
+          showToast('Đăng ký thành công! Tặng 1.000.000đ vào ví');
+        } catch (err) {
+          document.getElementById('user-info').innerHTML = `<span style="color:var(--danger)">Lỗi: ${err.message}</span>`;
+        }
       }
     }
 
     async function quickLogin(email, password) {
       const box = document.getElementById('user-info');
-      box.innerHTML = 'Đang đăng nhập...';
+      box.innerHTML = '⏳ Đang xác thực JWT...';
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
@@ -240,9 +565,23 @@
         localStorage.setItem('minimart_token', authToken);
         currentUser = data;
         renderUser();
+        loadCart();
+        showToast('Đăng nhập thành công: ' + data.name);
       } catch (err) {
-        box.innerHTML = `<span style="color:var(--danger)">Lỗi: ${err.message}</span>`;
+        box.innerHTML = `<span style="color:var(--danger)"><b>Lỗi:</b> ${err.message}</span>`;
       }
+    }
+
+    function logout() {
+      authToken = '';
+      currentUser = null;
+      localStorage.removeItem('minimart_token');
+      document.getElementById('btn-logout').style.display = 'none';
+      document.getElementById('topup-box').style.display = 'none';
+      document.getElementById('user-info').innerHTML = 'Đã đăng xuất. Chọn tài khoản ở trên để tiếp tục.';
+      document.getElementById('cart-count').textContent = '0';
+      document.getElementById('btn-clear-cart').style.display = 'none';
+      document.getElementById('cart-body').innerHTML = 'Đăng nhập để dùng giỏ hàng nhiều sản phẩm.';
     }
 
     async function refreshCustomer() {
@@ -252,38 +591,83 @@
           headers: { 'Authorization': 'Bearer ' + authToken }
         });
         if (!res.ok) {
-          authToken = '';
-          localStorage.removeItem('minimart_token');
-          document.getElementById('user-info').innerHTML = 'Phiên đăng nhập hết hạn. Hãy bấm chọn lại khách hàng.';
+          logout();
           return;
         }
         currentUser = await res.json();
         renderUser();
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) { console.error(e); }
     }
 
     function renderUser() {
       if (!currentUser) return;
+      document.getElementById('btn-logout').style.display = 'inline-flex';
+      document.getElementById('topup-box').style.display = 'block';
+      const inZone = !/trường sa|truong sa|hoàng sa|hoang sa|unknown/i.test(currentUser.address || '');
       document.getElementById('user-info').innerHTML = `
-        <div><b>Khách hàng:</b> ${currentUser.name} (${currentUser.email})</div>
-        <div><b>Địa chỉ giao:</b> ${currentUser.address}</div>
-        <div style="margin-top:6px;"><b>Số dư ví:</b> <span class="wallet">${formatVnd(currentUser.walletBalance)}</span></div>
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <b>${currentUser.name}</b> <span style="color:var(--muted); font-size:0.84rem;">(${currentUser.email})</span>
+          </div>
+          <span class="badge ${inZone ? 'badge-ok' : 'badge-warn'}">${inZone ? 'Trong vùng giao' : 'Ngoài vùng giao'}</span>
+        </div>
+        <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">📍 ${currentUser.address}</div>
+        <div class="wallet-bar">
+          <span style="font-size:0.86rem; font-weight:600;">Số dư ví hiện tại:</span>
+          <span class="wallet-amount">${formatVnd(currentUser.walletBalance)}</span>
+        </div>
       `;
+    }
+
+    function toggleTopUp() {
+      const el = document.getElementById('topup-box');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function topUpCustom() {
+      const val = Number(document.getElementById('topup-amount').value);
+      await topUp(val);
+    }
+
+    async function topUp(amount) {
+      if (!authToken) return showToast('Vui lòng đăng nhập trước!');
+      if (!amount || amount <= 0) return showToast('Số tiền nạp không hợp lệ!');
+      try {
+        const res = await fetch('/api/customers/me/topup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + authToken,
+            'X-Trace-Id': genUuid()
+          },
+          body: JSON.stringify({ amount })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Nạp tiền thất bại');
+        currentUser = data;
+        renderUser();
+        showToast('Đã nạp +' + formatVnd(amount) + ' vào ví!');
+      } catch (err) {
+        showToast('Chức năng nạp cần build mới customer-service: ' + err.message);
+      }
     }
 
     async function loadRejectMode() {
       const badge = document.getElementById('reject-badge');
+      const topPill = document.getElementById('top-reject-pill');
       try {
         const res = await fetch('/api/shipping/reject-mode');
         const data = await res.json();
         if (data.rejectMode) {
-          badge.textContent = 'ĐANG BẬT TỪ CHỐI (ON)';
+          badge.textContent = 'ĐANG TỪ CHỐI (ON)';
           badge.className = 'badge badge-err';
+          topPill.textContent = '🚚 Shipping: REJECT ON';
+          topPill.className = 'pill err';
         } else {
           badge.textContent = 'Bình thường (OFF)';
           badge.className = 'badge badge-ok';
+          topPill.textContent = '🚚 Shipping: Normal';
+          topPill.className = 'pill ok';
         }
       } catch {
         badge.textContent = 'Không rõ';
@@ -294,63 +678,166 @@
     async function setRejectMode(enabled) {
       await fetch('/api/shipping/reject-mode?enabled=' + enabled, { method: 'PUT' });
       await loadRejectMode();
+      showToast(enabled ? 'Đã BẬT chế độ từ chối giao hàng!' : 'Đã TẮT chế độ từ chối giao hàng!');
     }
 
     async function loadProducts() {
-      const wrap = document.getElementById('products-list');
       try {
         const res = await fetch('/api/catalog/products');
-        const list = await res.json();
-        wrap.innerHTML = list.map(p => `
-          <div class="product">
-            <div>
-              <h3>#${p.id} · ${p.name}</h3>
-              <p>${p.description}</p>
+        allProducts = await res.json();
+        renderProducts();
+      } catch (err) {
+        document.getElementById('products-list').innerHTML = `<span style="color:var(--danger)">Không tải được sản phẩm: ${err.message}</span>`;
+      }
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('search-box').value || '').toLowerCase().trim();
+      const filtered = allProducts.filter(p =>
+        !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)
+      );
+      const wrap = document.getElementById('products-list');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div style="color:var(--muted);">Không tìm thấy sản phẩm phù hợp.</div>';
+        return;
+      }
+      wrap.innerHTML = filtered.map(p => `
+        <div class="product-card">
+          <div>
+            <div class="product-thumb">
+              <span class="product-icon">${productIcon(p.name)}</span>
+              <span class="badge ${p.stock > 0 ? 'badge-info' : 'badge-err'}">Kho: ${p.stock}</span>
             </div>
-            <div>
-              <div class="price">${formatVnd(p.price)}</div>
-              <div style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">Tồn kho: <b>${p.stock}</b></div>
-              <div class="row">
-                <input id="qty-${p.id}" class="qty-input" type="number" min="1" max="${Math.max(1, p.stock)}" value="1" />
-                <button class="btn btn-primary btn-sm" onclick="placeOrder(${p.id})">Đặt mua ngay</button>
-              </div>
+            <h3 class="product-title">#${p.id} · ${p.name}</h3>
+            <p class="product-desc">${p.description}</p>
+          </div>
+          <div>
+            <div class="product-price">${formatVnd(p.price)}</div>
+            <div class="row" style="margin-top:10px;">
+              <input id="qty-${p.id}" class="qty-box" type="number" min="1" max="${Math.max(1, p.stock)}" value="1" />
+              <button class="btn btn-soft btn-sm" onclick="addToCart(${p.id})">+ Giỏ</button>
+              <button class="btn btn-primary btn-sm" onclick="placeOrder(${p.id})">Mua ngay</button>
             </div>
           </div>
-        `).join('');
-      } catch (err) {
-        wrap.innerHTML = `<span style="color:var(--danger)">Không tải được sản phẩm: ${err.message}</span>`;
+        </div>
+      `).join('');
+    }
+
+    async function loadCart() {
+      if (!authToken) return;
+      try {
+        const res = await fetch('/api/orders/cart', {
+          headers: { 'Authorization': 'Bearer ' + authToken }
+        });
+        if (!res.ok) return;
+        const cart = await res.json();
+        renderCart(cart);
+      } catch (e) { console.error(e); }
+    }
+
+    function renderCart(cart) {
+      const items = cart.items || [];
+      document.getElementById('cart-count').textContent = cart.totalQuantity || 0;
+      document.getElementById('btn-clear-cart').style.display = items.length ? 'inline-flex' : 'none';
+      const body = document.getElementById('cart-body');
+      if (!items.length) {
+        body.innerHTML = '<div style="color:var(--muted);">Giỏ hàng đang trống. Bấm <b>+ Giỏ</b> ở sản phẩm để thêm!</div>';
+        return;
+      }
+      body.innerHTML = items.map(it => `
+        <div class="cart-item">
+          <div>
+            <div><b>${it.productName}</b></div>
+            <div style="color:var(--muted); font-size:0.78rem;">${it.quantity} × ${formatVnd(it.unitPrice)}</div>
+          </div>
+          <div class="row">
+            <b>${formatVnd(it.subtotal)}</b>
+            <button class="btn btn-sm" onclick="removeFromCart(${it.productId})">✕</button>
+          </div>
+        </div>
+      `).join('') + `
+        <div style="border-top:2px solid var(--border); margin-top:10px; padding-top:10px;">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <span>Tổng thanh toán:</span>
+            <b style="font-size:1.1rem; color:var(--primary);">${formatVnd(cart.totalAmount)}</b>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="checkoutCart()">🚀 Thanh toán giỏ hàng (Saga)</button>
+        </div>
+      `;
+    }
+
+    async function addToCart(productId) {
+      if (!authToken) return showToast('Vui lòng chọn Khách 1 hoặc Khách 2 trước!');
+      const quantity = parseInt(document.getElementById('qty-' + productId).value || '1', 10);
+      const res = await fetch('/api/orders/cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
+        body: JSON.stringify({ productId, quantity })
+      });
+      if (res.ok) {
+        renderCart(await res.json());
+        showToast('Đã thêm sản phẩm vào giỏ hàng!');
+      } else {
+        showToast('Không thể thêm vào giỏ');
+      }
+    }
+
+    async function removeFromCart(productId) {
+      const res = await fetch('/api/orders/cart/' + productId, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
+      if (res.ok) renderCart(await res.json());
+    }
+
+    async function clearCart() {
+      const res = await fetch('/api/orders/cart', {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
+      if (res.ok) {
+        loadCart();
+        showToast('Đã dọn sạch giỏ hàng');
       }
     }
 
     async function placeOrder(productId) {
-      if (!authToken) {
-        alert('Vui lòng bấm chọn Khách 1 hoặc Khách 2 để đăng nhập trước khi đặt hàng!');
-        return;
-      }
+      if (!authToken) return showToast('Vui lòng đăng nhập Khách 1 hoặc Khách 2 trước!');
       const qty = parseInt(document.getElementById('qty-' + productId).value || '1', 10);
+      await executeSagaOrder('/api/orders', { productId, quantity: qty });
+    }
+
+    async function checkoutCart() {
+      if (!authToken) return showToast('Vui lòng đăng nhập trước!');
+      await executeSagaOrder('/api/orders/checkout', {});
+      await loadCart();
+    }
+
+    async function executeSagaOrder(url, payload) {
       const traceId = genUuid();
       const walletBefore = currentUser ? currentUser.walletBalance : null;
 
       const card = document.getElementById('order-result-card');
       const badge = document.getElementById('order-status-badge');
+      const visual = document.getElementById('saga-visual');
       const summary = document.getElementById('order-summary');
       const jsonEl = document.getElementById('order-json');
 
       card.style.display = 'block';
-      badge.textContent = 'Đang xử lý Saga 6 bước...';
+      badge.textContent = 'Đang chạy Saga...';
       badge.className = 'badge badge-warn';
+      visual.innerHTML = '';
       summary.innerHTML = '';
-      jsonEl.textContent = '';
 
       try {
-        const res = await fetch('/api/orders', {
+        const res = await fetch(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + authToken,
             'X-Trace-Id': traceId
           },
-          body: JSON.stringify({ productId, quantity: qty })
+          body: JSON.stringify(payload)
         });
         const respTrace = res.headers.get('X-Trace-Id') || traceId;
         const order = await res.json();
@@ -360,36 +847,82 @@
         const walletAfter = currentUser ? currentUser.walletBalance : null;
 
         const isOk = order.status === 'CONFIRMED';
+        const isRefunded = !isOk && walletBefore !== null && Number(walletBefore) === Number(walletAfter);
+
         badge.textContent = order.status || ('HTTP ' + res.status);
         badge.className = isOk ? 'badge badge-ok' : 'badge badge-err';
 
+        visual.innerHTML = isOk ? `
+          <div class="saga-step ok">1. Order PENDING</div>
+          <div class="saga-step ok">2. Giữ kho ✓</div>
+          <div class="saga-step ok">3. Trừ ví ✓</div>
+          <div class="saga-step ok">4. Shipping ✓</div>
+          <div class="saga-step ok">5. Không bù trừ</div>
+          <div class="saga-step ok">6. CONFIRMED ✓</div>
+        ` : `
+          <div class="saga-step ok">1. Order PENDING</div>
+          <div class="saga-step ok">2. Giữ kho ✓</div>
+          <div class="saga-step ok">3. Trừ ví ✓</div>
+          <div class="saga-step fail">4. Shipping TỪ CHỐI</div>
+          <div class="saga-step comp">5. Hoàn tiền &amp; Trả kho</div>
+          <div class="saga-step fail">6. CANCELLED</div>
+        `;
+
         summary.innerHTML = `
-          <div class="info-box">
-            <div><b>Mã đơn hàng:</b> #${order.id ?? '-'} · <b>Tổng tiền:</b> ${formatVnd(order.totalAmount)}</div>
-            ${order.cancelReason ? `<div style="color:var(--danger); margin-top:4px;"><b>Lý do từ chối:</b> ${order.cancelReason}</div>` : ''}
-            <div style="margin-top:6px;">
-              <b>Ví trước khi đặt:</b> ${formatVnd(walletBefore)} ➔ <b>Ví sau khi đặt:</b> ${formatVnd(walletAfter)}
-              ${!isOk && Number(walletBefore) === Number(walletAfter) ? ' <span class="badge badge-ok">Đã hoàn tiền 100%</span>' : ''}
+          <div class="account-box" style="margin-top:6px;">
+            <div><b>Mã đơn:</b> #${order.id ?? '-'} · <b>Tổng:</b> ${formatVnd(order.totalAmount)}</div>
+            ${order.cancelReason ? `<div style="color:var(--danger); font-size:0.84rem; margin-top:4px;"><b>Lý do từ chối:</b> ${order.cancelReason}</div>` : ''}
+            <div style="font-size:0.84rem; margin-top:6px;">
+              <b>Ví trước:</b> ${formatVnd(walletBefore)} ➔ <b>Ví sau:</b> ${formatVnd(walletAfter)}
+              ${isRefunded ? ' <span class="badge badge-ok">Hoàn tiền 100%</span>' : ''}
             </div>
-            <div style="margin-top:8px;" class="row">
-              <b>trace.id:</b>
-              <span id="trace-val" class="trace-box">${respTrace}</span>
-              <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${respTrace}')">📋 Copy Trace ID</button>
+            <div class="row" style="margin-top:8px;">
+              <b style="font-size:0.82rem;">trace.id:</b>
+              <span class="trace-box">${respTrace}</span>
+              <button class="btn btn-sm" onclick="copyTrace('${respTrace}')">📋 Copy</button>
             </div>
           </div>
         `;
         jsonEl.textContent = JSON.stringify(order, null, 2);
+
+        orderHistory.unshift({ id: order.id, status: order.status, total: order.totalAmount, traceId: respTrace });
+        renderHistory();
       } catch (err) {
         badge.textContent = 'LỖI';
         badge.className = 'badge badge-err';
-        summary.innerHTML = `<div style="color:var(--danger)">Lỗi gọi API: ${err.message}</div>`;
+        summary.innerHTML = `<span style="color:var(--danger)">Lỗi gọi API: ${err.message}</span>`;
       }
+    }
+
+    function copyTrace(id) {
+      navigator.clipboard.writeText(id);
+      showToast('Đã copy trace.id: ' + id.slice(0, 8) + '...');
+    }
+
+    function renderHistory() {
+      const card = document.getElementById('history-card');
+      const list = document.getElementById('history-list');
+      if (!orderHistory.length) return;
+      card.style.display = 'block';
+      list.innerHTML = orderHistory.slice(0, 6).map(h => `
+        <div class="history-row">
+          <div>
+            <b>#${h.id ?? '-'}</b>
+            <span class="badge ${h.status === 'CONFIRMED' ? 'badge-ok' : 'badge-err'}">${h.status}</span>
+            <div style="color:var(--muted); font-size:0.75rem; margin-top:2px;">${formatVnd(h.total)}</div>
+          </div>
+          <button class="btn btn-sm" onclick="copyTrace('${h.traceId}')">📋 ${h.traceId.slice(0, 8)}</button>
+        </div>
+      `).join('');
     }
 
     checkGateway();
     loadRejectMode();
     loadProducts();
-    if (authToken) refreshCustomer();
+    if (authToken) {
+      refreshCustomer();
+      loadCart();
+    }
   </script>
 </body>
 </html>

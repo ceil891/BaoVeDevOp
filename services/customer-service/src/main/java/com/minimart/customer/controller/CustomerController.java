@@ -30,6 +30,22 @@ public class CustomerController {
         return ResponseEntity.ok(customerService.getCustomer(userId));
     }
 
+    @PostMapping("/me/topup")
+    public ResponseEntity<?> topUpMe(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestHeader(value = "X-Trace-Id", required = false, defaultValue = "") String traceId,
+            @RequestBody Map<String, Object> body) {
+        if (userId == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST", "message", "User identity missing"));
+        }
+        try {
+            BigDecimal amount = new BigDecimal(body.get("amount").toString());
+            return ResponseEntity.ok(customerService.topUpBalance(userId, amount, traceId));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST", "message", e.getMessage()));
+        }
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Customer> getOne(@PathVariable Long id) {
         return ResponseEntity.ok(customerService.getCustomer(id));

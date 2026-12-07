@@ -155,8 +155,9 @@ app.put('/api/catalog/products/:id/release', (req, res) => res.status(403).json(
 app.use('/api/auth', (req, res) => proxyRequest(CUSTOMER_HOST, CUSTOMER_PORT, req, res));
 
 // ── Customer routes ──────────────────────────────────────────────────────────
-// Lấy thông tin cá nhân của chính mình yêu cầu Token
+// Lấy thông tin cá nhân & nạp tiền của chính mình yêu cầu Token
 app.get('/api/customers/me', authenticateToken, (req, res) => proxyRequest(CUSTOMER_HOST, CUSTOMER_PORT, req, res));
+app.post('/api/customers/me/topup', authenticateToken, (req, res) => proxyRequest(CUSTOMER_HOST, CUSTOMER_PORT, req, res));
 app.use('/api/customers', (req, res) => proxyRequest(CUSTOMER_HOST, CUSTOMER_PORT, req, res));
 
 // ── Catalog routes (Công khai xem sản phẩm) ──────────────────────────────────

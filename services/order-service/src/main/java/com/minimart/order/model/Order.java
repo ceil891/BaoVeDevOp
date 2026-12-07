@@ -39,7 +39,7 @@ public class Order {
     private String cancelReason;
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", nullable = false)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
 

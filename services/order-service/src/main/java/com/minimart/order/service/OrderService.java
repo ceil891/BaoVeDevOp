@@ -90,11 +90,6 @@ public class OrderService {
                     .items(orderItems)
                     .build();
 
-            // Gán orderId cho từng OrderItem
-            for (OrderItem item : orderItems) {
-                item.setOrderId(order.getId());
-            }
-
             order = orderRepository.save(order);
             log.info("Step 1: Order {} created with status PENDING, total={}", order.getId(), totalAmount);
 

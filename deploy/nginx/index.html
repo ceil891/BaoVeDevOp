@@ -337,8 +337,8 @@
   </style>
 </head>
 <body>
-  <!-- NAVBAR -->
-  <nav class="navbar">
+  <!-- NAVBAR (chỉ hiện sau khi đăng nhập) -->
+  <nav class="navbar" id="main-navbar" style="display:none;">
     <div class="nav-inner">
       <div class="brand" onclick="window.scrollTo({top:0,behavior:'smooth'})">
         <div class="brand-icon">🛒</div>
@@ -362,7 +362,54 @@
     </div>
   </nav>
 
-  <main class="container">
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ BẮT BUỘC KHI MỚI VÀO TRANG -->
+  <section id="login-screen" style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#312e81 100%);">
+    <div class="modal" style="max-width:440px; width:100%;">
+      <div class="row" style="gap:12px; margin-bottom:16px;">
+        <div class="brand-icon">🛒</div>
+        <div>
+          <h2 style="margin:0; font-size:1.3rem;">MiniMart</h2>
+          <div style="font-size:0.82rem; color:var(--muted);">Đăng nhập để vào cửa hàng trực tuyến</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="g-tab-login" class="tab-btn active" onclick="switchGateTab('login')">Đăng nhập</button>
+        <button id="g-tab-reg" class="tab-btn" onclick="switchGateTab('register')">Đăng ký</button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitGateAuth();">
+        <div class="field g-reg-only" style="display:none;">
+          <label>Họ và tên</label>
+          <input id="g-name" class="input" type="text" placeholder="Nguyễn Văn Mới" />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input id="g-email" class="input" type="email" required placeholder="email@minimart.vn" />
+        </div>
+        <div class="field">
+          <label>Mật khẩu</label>
+          <input id="g-pass" class="input" type="password" required placeholder="Nhập mật khẩu" />
+        </div>
+        <div class="field g-reg-only" style="display:none;">
+          <label>Địa chỉ giao hàng</label>
+          <input id="g-addr" class="input" type="text" placeholder="VD: 123 Le Loi, HoChiMinh (hoặc Trường Sa)" />
+        </div>
+        <div id="g-error" class="alert alert-err" style="display:none; margin-bottom:12px;"></div>
+        <button id="g-submit" type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Đăng nhập vào MiniMart</button>
+      </form>
+
+      <div id="g-quick-area" style="margin-top:16px; padding-top:12px; border-top:1px dashed var(--border);">
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:7px;">Điền nhanh tài khoản mẫu (mật khẩu 123456):</div>
+        <div class="row">
+          <button type="button" class="btn btn-sm btn-soft" onclick="fillGate('an.nguyen@minimart.vn','123456')">Khách 1 (TP.HCM)</button>
+          <button type="button" class="btn btn-sm" onclick="fillGate('bich.tran@minimart.vn','123456')">Khách 2 (Trường Sa)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container" id="main-store" style="display:none;">
     <!-- HERO BANNER -->
     <section class="hero">
       <div>
@@ -403,7 +450,7 @@
   </main>
 
   <!-- FOOTER + CÔNG CỤ DEMO/DEV ẨN GỌN -->
-  <footer>
+  <footer id="main-footer" style="display:none;">
     <div class="row" style="justify-content:space-between; padding-top:14px; border-top:1px solid var(--border);">
       <span>© 2026 MiniMart Microservices · Gateway + Catalog + Customer + Order + Shipping</span>
       <details>
@@ -579,7 +626,56 @@
       renderProducts();
     }
 
-    /* ── Auth ── */
+    /* ── Login Gate & Auth ── */
+    function switchGateTab(mode) {
+      authMode = mode;
+      document.getElementById('g-tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('g-tab-reg').classList.toggle('active', mode === 'register');
+      document.querySelectorAll('.g-reg-only').forEach(el => el.style.display = mode === 'register' ? 'block' : 'none');
+      document.getElementById('g-quick-area').style.display = mode === 'login' ? 'block' : 'none';
+      document.getElementById('g-submit').textContent = mode === 'login' ? 'Đăng nhập vào MiniMart' : 'Đăng ký tài khoản (+1.000.000đ)';
+      document.getElementById('g-error').style.display = 'none';
+    }
+    function fillGate(email, pass) {
+      document.getElementById('g-email').value = email;
+      document.getElementById('g-pass').value = pass;
+    }
+    async function submitGateAuth() {
+      const errBox = document.getElementById('g-error');
+      const btn = document.getElementById('g-submit');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      const email = document.getElementById('g-email').value.trim();
+      const password = document.getElementById('g-pass').value;
+      const name = document.getElementById('g-name').value.trim() || 'Khách hàng mới';
+      const address = document.getElementById('g-addr').value.trim() || 'HoChiMinh';
+      const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const body = authMode === 'login' ? { email, password } : { name, email, password, address };
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+        authToken = data.token;
+        localStorage.setItem('minimart_token', authToken);
+        currentUser = data;
+        renderAuthState();
+        loadProducts();
+        loadCart();
+        loadRejectMode();
+        showToast(authMode === 'login' ? 'Xin chào, ' + data.name + '!' : 'Đăng ký thành công!');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function openAuthModal(mode) {
       switchModalTab(mode || 'login');
       document.getElementById('auth-error').style.display = 'none';
@@ -658,22 +754,23 @@
       const nav = document.getElementById('nav-auth-area');
       const heroCta = document.getElementById('hero-cta');
       const strip = document.getElementById('user-strip');
+      const loginScreen = document.getElementById('login-screen');
+      const mainNavbar = document.getElementById('main-navbar');
+      const mainStore = document.getElementById('main-store');
+      const mainFooter = document.getElementById('main-footer');
 
       if (!currentUser) {
-        nav.innerHTML = `
-          <button class="btn btn-ghost btn-sm" onclick="openAuthModal('login')">Đăng nhập</button>
-          <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Đăng ký</button>
-        `;
-        heroCta.innerHTML = `
-          <div class="row">
-            <button class="btn" onclick="openAuthModal('login')">Đăng nhập mua sắm</button>
-            <button class="btn btn-ghost" onclick="openAuthModal('register')">Đăng ký (+1 triệu)</button>
-          </div>
-        `;
-        strip.style.display = 'none';
-        renderProducts();
+        loginScreen.style.display = 'flex';
+        mainNavbar.style.display = 'none';
+        mainStore.style.display = 'none';
+        mainFooter.style.display = 'none';
         return;
       }
+
+      loginScreen.style.display = 'none';
+      mainNavbar.style.display = 'block';
+      mainStore.style.display = 'block';
+      mainFooter.style.display = 'block';
 
       const inZone = !/trường sa|truong sa|hoàng sa|hoang sa|unknown/i.test(currentUser.address || '');
       nav.innerHTML = `

@@ -34,11 +34,17 @@ server {
     ssl_session_cache shared:SSL:10m;
     ssl_session_tickets off;
 
-    # Trang giao diện demo nhẹ phục vụ trực tiếp trên Nginx (không tốn RAM backend)
+    # Trang giao diện React tĩnh phục vụ trực tiếp trên Nginx (không tốn RAM backend)
     location = / {
         root /usr/share/nginx/html;
         index index.html;
         try_files /index.html =404;
+    }
+
+    location /assets/ {
+        root /usr/share/nginx/html;
+        expires 7d;
+        add_header Cache-Control "public, immutable";
     }
 
     # Proxy chuyển tiếp vào API Gateway duy nhất

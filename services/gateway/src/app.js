@@ -164,6 +164,7 @@ app.use('/api/customers', (req, res) => proxyRequest(CUSTOMER_HOST, CUSTOMER_POR
 app.use('/api/catalog', (req, res) => proxyRequest(CATALOG_HOST, CATALOG_PORT, req, res));
 
 // ── Order & Cart routes (Yêu cầu xác thực JWT) ──────────────────────────────
+app.get('/api/orders/my', authenticateToken, (req, res) => proxyRequest(ORDER_HOST, ORDER_PORT, req, res));
 app.use('/api/orders/cart', authenticateToken, (req, res) => proxyRequest(ORDER_HOST, ORDER_PORT, req, res));
 app.post('/api/orders/checkout', authenticateToken, (req, res) => proxyRequest(ORDER_HOST, ORDER_PORT, req, res));
 app.post('/api/orders', authenticateToken, (req, res) => proxyRequest(ORDER_HOST, ORDER_PORT, req, res));

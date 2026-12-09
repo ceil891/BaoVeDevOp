@@ -21,6 +21,7 @@ import {
 import { apiFetch, formatVnd, genUuid, translateReason } from './api';
 import AuthGate from './components/AuthGate';
 import CartDrawer from './components/CartDrawer';
+import OrdersPage from './components/OrdersPage';
 
 function getProductMeta(name) {
   const s = (name || '').toLowerCase();
@@ -52,6 +53,8 @@ export default function App() {
 
   const [orderModal, setOrderModal] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [activePage, setActivePage] = useState('store');
   const [rejectMode, setRejectMode] = useState(false);
   const [lastTrace, setLastTrace] = useState({ id: '', json: null });
   const [toast, setToast] = useState('');
@@ -110,13 +113,27 @@ export default function App() {
     if (ok) setRejectMode(Boolean(data.rejectMode));
   }, []);
 
+  const loadMyOrders = useCallback(async (activeToken = token) => {
+    if (!activeToken) return;
+    setLoadingOrders(true);
+    try {
+      const { ok, data } = await apiFetch('/api/orders/my', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (ok && Array.isArray(data)) setOrders(data);
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     if (!token) return;
     refreshCustomer(token);
     loadProducts();
     loadCart(token);
+    loadMyOrders(token);
     loadRejectMode();
-  }, [token, refreshCustomer, loadProducts, loadCart, loadRejectMode]);
+  }, [token, refreshCustomer, loadProducts, loadCart, loadMyOrders, loadRejectMode]);
 
   const handleAuthenticated = (authData) => {
     localStorage.setItem('minimart_token', authData.token);
@@ -234,7 +251,8 @@ export default function App() {
         walletAfter,
       });
 
-      setOrders((prev) => [{ id: data.id, status: data.status, total: data.totalAmount, reason: data.cancelReason }, ...prev]);
+      setOrders((prev) => [data, ...prev.filter((o) => o.id !== data.id)]);
+      loadMyOrders();
     } catch (err) {
       setOrderModal({
         loading: false,
@@ -319,6 +337,21 @@ export default function App() {
           </div>
 
           <div className="row">
+            <button
+              className={`btn btn-sm ${activePage === 'store' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setActivePage('store')}
+            >
+              Cửa hàng
+            </button>
+            <button
+              className={`btn btn-sm ${activePage === 'orders' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => { setActivePage('orders'); loadMyOrders(); }}
+            >
+              <Package size={15} />
+              <span>Đơn hàng</span>
+              {orders.length > 0 && <span className="cart-badge" style={{ background: '#3b82f6' }}>{orders.length}</span>}
+            </button>
+
             <div className="wallet-pill">
               <Wallet size={15} />
               <span>{formatVnd(user.walletBalance)}</span>
@@ -345,6 +378,16 @@ export default function App() {
         </div>
       </nav>
 
+      {activePage === 'orders' ? (
+        <div style={{ marginTop: 22 }}>
+          <OrdersPage
+            orders={orders}
+            loading={loadingOrders}
+            onRefresh={() => loadMyOrders()}
+            onBackToStore={() => setActivePage('store')}
+          />
+        </div>
+      ) : (
       <main className="container">
         <section className="hero-banner">
           <div>
@@ -448,12 +491,17 @@ export default function App() {
 
         {orders.length > 0 && (
           <section className="section-card">
-            <h3 style={{ margin: '0 0 10px', fontSize: '1.02rem' }}>📦 Đơn Hàng Của Bạn (Phiên này)</h3>
-            {orders.slice(0, 8).map((o, idx) => (
+            <div className="row between" style={{ marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: '1.02rem' }}>📦 Đơn Hàng Gần Đây</h3>
+              <button className="btn btn-sm btn-soft" onClick={() => setActivePage('orders')}>Xem tất cả ({orders.length}) →</button>
+            </div>
+            {orders.slice(0, 4).map((o, idx) => (
               <div className="row between" key={`${o.id}-${idx}`} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: '0.88rem' }}>
                 <div>
-                  <b>Đơn #{o.id}</b> · <b>{formatVnd(o.total)}</b>
-                  {o.reason && <span style={{ color: 'var(--muted)', fontSize: '0.82rem' }}> — {translateReason(o.reason)}</span>}
+                  <b>Đơn #{o.id}</b> · <b>{formatVnd(o.totalAmount ?? o.total)}</b>
+                  {(o.cancelReason || o.reason) && (
+                    <span style={{ color: 'var(--muted)', fontSize: '0.82rem' }}> — {translateReason(o.cancelReason || o.reason)}</span>
+                  )}
                 </div>
                 <span className={`badge ${o.status === 'CONFIRMED' ? 'badge-ok' : 'badge-err'}`}>{o.status}</span>
               </div>
@@ -461,6 +509,7 @@ export default function App() {
           </section>
         )}
       </main>
+      )}
 
       <footer>
         <div className="row between" style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
@@ -545,8 +594,8 @@ export default function App() {
                 <input
                   className="input"
                   type="number"
-                  min="10000"
-                  step="100000"
+                  min="1000"
+                  step="1000"
                   value={topUpAmount}
                   onChange={(e) => setTopUpAmount(e.target.value)}
                 />

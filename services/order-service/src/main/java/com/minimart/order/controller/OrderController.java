@@ -61,6 +61,19 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
+    @GetMapping("/my")
+    public ResponseEntity<List<Order>> getMyOrders(
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestParam(value = "customerId", required = false) Long customerIdParam) {
+        Long customerId = userIdHeader != null && !userIdHeader.isBlank()
+                ? Long.parseLong(userIdHeader)
+                : customerIdParam;
+        if (customerId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(orderService.getOrdersByCustomer(customerId));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Order> getOrder(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrder(id));

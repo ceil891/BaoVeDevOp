@@ -34,6 +34,10 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("Order not found: " + id));
     }
 
+    public List<Order> getOrdersByCustomer(Long customerId) {
+        return orderRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);
+    }
+
     /**
      * Tương thích ngược: Đặt hàng 1 sản phẩm
      */
